@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pearl · Owner Admin Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f1ec;color:#1e293b}
+header{background:#1f3a5f;color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.dot{width:10px;height:10px;border-radius:50%;background:#c9a96e;display:inline-block}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+select,input,textarea{font:inherit;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+button{font:inherit;padding:8px 13px;border:0;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px}
+.btn{background:#c9a96e;color:#fff}.btn:hover{background:#b89658}
+.btn-sec{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.btn-sm{padding:4px 9px;font-size:12px;border-radius:6px;background:#e2e8f0;color:#1e293b}
+.btn-sm:hover{background:#cbd5e1}
+.btn-ok{background:#16a34a;color:#fff}.btn-warn{background:#d97706;color:#fff}.btn-danger{background:#dc2626;color:#fff}
+main{max-width:1200px;margin:20px auto;padding:0 16px 40px}
+.card{background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,0,0,.05);margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.kpi .val{font-size:28px;font-weight:700;color:#1f3a5f}.kpi .lbl{font-size:12px;color:#64748b;margin-top:2px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.badge{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#e2e8f0;color:#334155}
+.badge.on{background:#dcfce7;color:#166534}.badge.off{background:#f1f5f9;color:#64748b}
+.badge.high,.badge.emergency,.badge.open,.badge.unread{background:#fee2e2;color:#991b1b}
+.badge.in_progress{background:#fef3c7;color:#92400e}
+.badge.resolved,.badge.handled,.badge.completed,.badge.booked{background:#dcfce7;color:#166534}
+.badge.cancelled,.badge.no_show,.badge.read{background:#e2e8f0;color:#475569}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{background:#fff;color:#475569;border:1px solid #cbd5e1}
+.tab.active{background:#1f3a5f;color:#fff;border-color:#1f3a5f}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;color:#64748b;background:#f8fafc}
+.empty{color:#64748b;padding:18px;text-align:center;font-size:14px}
+.conv{border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px}
+.conv-h{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:#475569;margin-bottom:8px}
+.turn{padding:6px 10px;border-radius:8px;margin:4px 0;font-size:13.5px;white-space:pre-wrap}
+.turn.user{background:#eff6ff;border-left:3px solid #1f3a5f}
+.turn.assistant{background:#f8fafc;border-left:3px solid #c9a96e}
+#login{max-width:400px;margin:90px auto}
+#toast{position:fixed;bottom:20px;right:20px;background:#1f3a5f;color:#fff;padding:10px 16px;border-radius:10px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.2);font-size:13.5px;z-index:99}
+pre.embed{background:#0f172a;color:#e2e8f0;padding:10px 12px;border-radius:8px;overflow:auto;font-size:12.5px}
+</style></head><body>
+
+<div id="login" class="card" style="display:none">
+  <h2 style="margin-top:0;color:#1f3a5f">Pearl Owner Dashboard</h2>
+  <p style="font-size:14px;color:#475569">Enter your <code>PEARL_ADMIN_KEY</code> to manage your businesses.</p>
+  <form id="loginForm" style="display:flex;flex-direction:column;gap:10px">
+    <input id="keyInput" type="password" placeholder="Admin key" required>
+    <button class="btn" type="submit">Sign in</button>
+    <div id="loginErr" style="color:#dc2626;font-size:13px"></div>
+  </form>
+</div>
+
+<div id="app" style="display:none">
+  <header>
+    <div class="brand"><span class="dot"></span> Pearl · Owner Admin</div>
+    <div class="controls">
+      <select id="bizSelect"></select>
+      <button class="btn-sec" id="refreshBtn">Refresh</button>
+      <button class="btn" id="remindersBtn">Run Reminders</button>
+      <button class="btn-sec" id="reloadBtn">Reload YAML</button>
+      <button class="btn-sec" id="openChatBtn">Open Chat</button>
+      <button class="btn-sec" id="logoutBtn">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="kpis" id="kpis"></div>
+    <div class="card" id="readiness"></div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="appointments">Appointments</button>
+      <button class="tab" data-tab="messages">Messages</button>
+      <button class="tab" data-tab="escalations">Escalations</button>
+      <button class="tab" data-tab="conversations">Conversations</button>
+      <button class="tab" data-tab="calls">Calls</button>
+      <button class="tab" data-tab="config">Business Config / Add New</button>
+    </div>
+
+    <div class="card" id="panel"></div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let KEY=sessionStorage.getItem('pearl_admin_key')||'';
+let BIZ_ID='', DATA=null, TAB='appointments', SHOW_ALL_APPTS=true;
+
+const $=id=>document.getElementById(id);
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._tm);t._tm=setTimeout(()=>t.style.display='none',3200);}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+async function api(path, opts={}){
+  const r=await fetch(path,{...opts,headers:{'Content-Type':'application/json','x-admin-key':KEY,...(opts.headers||{})}});
+  if(r.status===401){sessionStorage.removeItem('pearl_admin_key');KEY='';showLogin('Invalid or missing admin key.');throw new Error('Unauthorized');}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.detail||'Request failed');
+  return j;
+}
+
+function showLogin(err=''){
+  $('app').style.display='none';$('login').style.display='block';$('loginErr').textContent=err;
+}
+
+async function loadBusinesses(){
+  const res=await api('/admin/businesses');
+  const sel=$('bizSelect'); sel.innerHTML='';
+  for(const b of res.businesses){
+    const o=document.createElement('option');o.value=b.id;o.textContent=`${b.name} (${b.id})`;sel.appendChild(o);
+  }
+  if(!BIZ_ID || !res.businesses.some(b=>b.id===BIZ_ID)) BIZ_ID=res.businesses[0]?.id||'';
+  sel.value=BIZ_ID;
+  $('login').style.display='none';$('app').style.display='block';
+  if(BIZ_ID) await loadOverview();
+}
+
+async function loadOverview(){
+  DATA=await api(`/admin/${encodeURIComponent(BIZ_ID)}/overview?include_all_appointments=${SHOW_ALL_APPTS}`);
+  renderKPIs(); renderReadiness(); renderPanel();
+}
+
+function renderKPIs(){
+  const a=DATA.analytics;
+  const items=[
+    ['Active Bookings',a.appointments_booked],['Unread Messages',a.messages_unread],
+    ['Open Escalations',a.escalations_open],['Conversations',a.conversations_total],['Phone Calls',a.calls_total]
+  ];
+  $('kpis').innerHTML=items.map(([l,v])=>`<div class="kpi"><div class="val">${v}</div><div class="lbl">${l}</div></div>`).join('');
+}
+
+function renderReadiness(){
+  const ob=DATA.onboarding;
+  const chs=Object.entries(ob.channels||{}).map(([k,v])=>`<span class="badge ${v?'on':'off'}">${esc(k.replace('_',' '))}: ${v?'ready':'off'}</span>`).join('');
+  const miss=ob.missing_fields?.length?`<div style="margin-top:8px;font-size:13px;color:#b45309">Missing recommended config: <b>${esc(ob.missing_fields.join(', '))}</b></div>`:'';
+  const embed=`<script src="${location.origin}/widget.js?b=${encodeURIComponent(BIZ_ID)}"><\/script>`;
+  $('readiness').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div><strong>${esc(ob.business)}</strong> <span class="badge ${ob.ready?'on':'in_progress'}">${ob.ready?'Config Complete':'Needs Config'}</span></div>
+      <button class="btn-sm" id="copyEmbed">Copy Website Widget Code</button>
+    </div>
+    <div class="badges">${chs}</div>${miss}
+    <pre class="embed" id="embedBox" style="display:none;margin-top:10px">${esc(embed)}</pre>`;
+  $('copyEmbed').onclick=()=>{
+    const b=$('embedBox');b.style.display=b.style.display==='none'?'block':'none';
+    navigator.clipboard?.writeText(embed).then(()=>toast('Embed script copied!'));
+  };
+}
+
+function renderPanel(){
+  const p=$('panel');
+  if(TAB==='appointments'){
+    const rows=DATA.appointments||[];
+    if(!rows.length){p.innerHTML='<div class="empty">No appointments yet.</div>';return;}
+    p.innerHTML=`<table><thead><tr><th>Ref</th><th>Customer</th><th>Service &amp; Staff</th><th>Start</th><th>Status</th><th>Reminder</th><th>Actions</th></tr></thead><tbody>`+
+      rows.map(r=>`<tr>
+        <td><code>${esc(r.id)}</code></td>
+        <td><b>${esc(r.customer_name)}</b><br><small>${esc(r.customer_phone||'')} ${esc(r.customer_email||'')}</small></td>
+        <td>${esc(r.service)}${r.staff?'<br><small>'+esc(r.staff)+'</small>':''}</td>
+        <td>${esc(r.start)} (${r.duration_min||30}m)</td>
+        <td><span class="badge ${esc(r.status)}">${esc(r.status)}</span></td>
+        <td>${r.reminder_sent?'Sent':'Pending'}</td>
+        <td style="white-space:nowrap">
+          <button class="btn-sm btn-ok" onclick="setStatus('appointments','${esc(r.id)}','completed')">Complete</button>
+          <button class="btn-sm btn-danger" onclick="setStatus('appointments','${esc(r.id)}','cancelled')">Cancel</button>
+        </td></tr>`).join('')+`</tbody></table>`;
+  } else if(TAB==='messages'){
+    const rows=DATA.messages||[];
+    if(!rows.length){p.innerHTML='<div class="empty">No messages taken yet.</div>';return;}
+    p.innerHTML=`<table><thead><tr><th>Ref</th><th>For</th><th>From</th><th>Message</th><th>Urgency</th><th>Status</th><th>Actions</th></tr></thead><tbody>`+
+      rows.map(r=>`<tr>
+        <td><code>${esc(r.id)}</code></td><td>${esc(r.for_whom)}</td>
+        <td><b>${esc(r.caller_name)}</b><br><small>${esc(r.caller_contact)}</small></td>
+        <td>${esc(r.message)}</td>
+        <td><span class="badge ${esc(r.urgency)}">${esc(r.urgency||'normal')}</span></td>
+        <td><span class="badge ${esc(r.status||'unread')}">${esc(r.status||'unread')}</span></td>
+        <td style="white-space:nowrap">
+          <button class="btn-sm" onclick="setStatus('messages','${esc(r.id)}','read')">Read</button>
+          <button class="btn-sm btn-ok" onclick="setStatus('messages','${esc(r.id)}','handled')">Handled</button>
+        </td></tr>`).join('')+`</tbody></table>`;
+  } else if(TAB==='escalations'){
+    const rows=DATA.escalations||[];
+    if(!rows.length){p.innerHTML='<div class="empty">No escalations.</div>';return;}
+    p.innerHTML=`<table><thead><tr><th>Ref</th><th>Priority</th><th>Reason &amp; Summary</th><th>Contact</th><th>Status</th><th>Actions</th></tr></thead><tbody>`+
+      rows.map(r=>`<tr>
+        <td><code>${esc(r.id)}</code></td>
+        <td><span class="badge ${esc(r.priority)}">${esc(r.priority||'normal')}</span></td>
+        <td><b>${esc(r.reason)}</b><br>${esc(r.summary)}</td>
+        <td>${esc(r.customer_contact||'—')}</td>
+        <td><span class="badge ${esc(r.status)}">${esc(r.status)}</span></td>
+        <td style="white-space:nowrap">
+          <button class="btn-sm btn-warn" onclick="setStatus('escalations','${esc(r.id)}','in_progress')">In Progress</button>
+          <button class="btn-sm btn-ok" onclick="setStatus('escalations','${esc(r.id)}','resolved')">Resolve</button>
+        </td></tr>`).join('')+`</tbody></table>`;
+  } else if(TAB==='conversations'){
+    const convs=DATA.conversations||[];
+    if(!convs.length){p.innerHTML='<div class="empty">No conversations logged yet.</div>';return;}
+    p.innerHTML=convs.map(c=>`<div class="conv">
+      <div class="conv-h"><div><span class="badge">${esc(c.channel)}</span> <b>${esc(c.caller||c.session_key)}</b> · ${c.turns} turns</div><div>${esc(c.last_at)}</div></div>
+      ${(c.messages||[]).map(m=>`<div class="turn ${esc(m.role)}"><b>${m.role==='user'?'Customer':'Pearl'}:</b> ${esc(m.content)}${m.tool_calls?` <small style="color:#64748b">[tools: ${esc(m.tool_calls)}]</small>`:''}</div>`).join('')}
+    </div>`).join('');
+  } else if(TAB==='calls'){
+    const rows=DATA.calls||[];
+    if(!rows.length){p.innerHTML='<div class="empty">No phone calls recorded yet.</div>';return;}
+    p.innerHTML=`<table><thead><tr><th>Call SID</th><th>Caller</th><th>Status</th><th>Duration</th><th>Transferred To</th><th>Started</th></tr></thead><tbody>`+
+      rows.map(r=>`<tr><td><code>${esc(r.call_sid)}</code></td><td>${esc(r.caller||'—')}</td><td><span class="badge">${esc(r.status)}</span></td><td>${r.duration_sec||0}s</td><td>${esc(r.transferred_to||'—')}</td><td>${esc(r.created_at)}</td></tr>`).join('')+`</tbody></table>`;
+  } else if(TAB==='config'){
+    p.innerHTML=`<p style="margin-top:0;font-size:13.5px;color:#475569">Edit this business configuration JSON and save, or change <code>"id"</code> to onboard a brand-new business.</p>
+      <textarea id="cfgText" style="width:100%;height:380px;font-family:ui-monospace,SFMono-Regular,monospace;font-size:12.5px">${esc(JSON.stringify(DATA.config,null,2))}</textarea>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn" id="saveCfg">Save Business Config</button>
+      </div>`;
+    $('saveCfg').onclick=async()=>{
+      try{
+        const obj=JSON.parse($('cfgText').value);
+        const res=await api('/admin/businesses',{method:'POST',body:JSON.stringify(obj)});
+        BIZ_ID=res.business_id;toast('Saved business: '+BIZ_ID);await loadBusinesses();
+      }catch(e){toast('Error: '+e.message);}
+    };
+  }
+}
+
+window.setStatus=async(table,id,status)=>{
+  try{await api(`/admin/${encodeURIComponent(BIZ_ID)}/${table}/${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify({status})});toast(`Updated ${id} → ${status}`);await loadOverview();}
+  catch(e){toast('Error: '+e.message);}
+};
+
+$('tabs').onclick=e=>{
+  const b=e.target.closest('.tab');if(!b)return;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  TAB=b.dataset.tab;renderPanel();
+};
+$('bizSelect').onchange=async e=>{BIZ_ID=e.target.value;await loadOverview();};
+$('refreshBtn').onclick=loadOverview;
+$('reloadBtn').onclick=async()=>{await api('/admin/reload',{method:'POST'});toast('Reloaded YAML configs');await loadBusinesses();};
+$('remindersBtn').onclick=async()=>{const r=await api(`/admin/${encodeURIComponent(BIZ_ID)}/reminders/run`,{method:'POST'});toast(`Reminders: ${r.sent} sent, ${r.failed} failed (${r.checked} due)`);await loadOverview();};
+$('openChatBtn').onclick=()=>window.open('/?b='+encodeURIComponent(BIZ_ID),'_blank');
+$('logoutBtn').onclick=()=>{sessionStorage.removeItem('pearl_admin_key');KEY='';showLogin();};
+$('loginForm').onsubmit=async e=>{e.preventDefault();KEY=$('keyInput').value.trim();sessionStorage.setItem('pearl_admin_key',KEY);try{await loadBusinesses();}catch(_){}};
+
+if(KEY){loadBusinesses().catch(()=>{});}else{showLogin();}
+</script></body></html>

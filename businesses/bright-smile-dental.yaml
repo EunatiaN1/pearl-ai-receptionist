@@ -1,0 +1,79 @@
+# ============================================================
+# PEARL BUSINESS CONFIGURATION — copy this file to add a business.
+# Pearl only uses what is written here. Missing info = Pearl says she doesn't know.
+# ============================================================
+id: bright-smile-dental
+name: Bright Smile Dental Clinic
+industry: healthcare (dental)
+description: Family dental practice offering check-ups, cleaning, whitening and emergency dental care.
+timezone: Africa/Johannesburg
+
+# Twilio numbers that belong to this business (calls/SMS/WhatsApp to these route here)
+phone_numbers: ["+27870000000"]
+
+greeting: >-
+  Good day, thank you for calling Bright Smile Dental. This is Pearl, the clinic's AI receptionist.
+  How may I help you?
+
+contact:
+  phone: "+27 87 000 0000"
+  email: hello@brightsmile.example
+  website: https://brightsmile.example
+
+locations:
+  - name: Main clinic
+    address: 12 Example Street, Sandton, Johannesburg
+    parking: Free parking at the rear
+
+opening_hours:
+  monday: "08:00-17:00"
+  tuesday: "08:00-17:00"
+  wednesday: "08:00-17:00"
+  thursday: "08:00-17:00"
+  friday: "08:00-15:00"
+  saturday: "09:00-12:00"
+  sunday: closed
+
+services:
+  - {name: Check-up, duration_min: 30, price: "R650"}
+  - {name: Scale and polish, duration_min: 45, price: "R850"}
+  - {name: Teeth whitening, duration_min: 60, price: "R3500"}
+  - {name: Emergency appointment, duration_min: 30, price: "From R900"}
+
+staff:
+  - {name: Dr Naledi Mokoena, role: Dentist}
+  - {name: Dr James Patel, role: Dentist}
+  - {name: Thandi, role: Practice Manager, handles: [billing, complaints]}
+
+appointment_policy:
+  default_duration_min: 30
+  slot_interval_min: 30
+  cancellation_notice_hours: 24
+  reminder_hours: 24
+  cancellation: Please give at least 24 hours' notice; late cancellations may be charged R200.
+  required_details: [full name, phone number, service]
+
+# Optional: specific dates the business is closed (public holidays, etc.)
+closed_dates: []
+
+payment: Card, EFT and major medical aids accepted. Payment due on the day.
+
+faqs:
+  - q: Do you accept medical aid?
+    a: Yes, we accept most major medical aids. Please bring your card.
+  - q: Do you treat children?
+    a: Yes, from age 3.
+
+policies:
+  privacy: Do not discuss any patient's records over the phone. Never give clinical advice.
+
+escalation:
+  # Pearl notifies these when she takes a message, books, or escalates
+  email: manager@brightsmile.example
+  sms: "+27820000000"
+  whatsapp: ""
+  transfer_number: "+27820000000"   # live call transfer when a caller needs a human
+  emergencies: For severe pain, swelling or bleeding offer the next emergency slot; for life-threatening symptoms tell them to call 10177 or 112.
+
+integrations:
+  appointments: true

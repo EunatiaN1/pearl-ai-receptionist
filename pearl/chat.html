@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{{BUSINESS_NAME}} · Chat with Pearl</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f1ec;margin:0;display:flex;justify-content:center;color:#1e293b}
+#w{width:100%;max-width:540px;height:100vh;display:flex;flex-direction:column;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+header{background:#1f3a5f;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.avatar{width:36px;height:36px;border-radius:50%;background:#c9a96e;color:#1f3a5f;font-weight:700;display:grid;place-items:center;flex-shrink:0}
+.title{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12px;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reset{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;flex-shrink:0}
+#reset:hover{background:rgba(255,255,255,.25)}
+#log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:#faf9f7}
+.row{display:flex;flex-direction:column;max-width:82%}
+.row.u{align-self:flex-end;align-items:flex-end}
+.row.p{align-self:flex-start;align-items:flex-start}
+.m{padding:10px 14px;border-radius:16px;white-space:pre-wrap;line-height:1.45;font-size:14.5px;word-wrap:break-word}
+.u .m{background:#1f3a5f;color:#fff;border-bottom-right-radius:4px}
+.p .m{background:#fff;color:#1e293b;border:1px solid #e5e7eb;border-bottom-left-radius:4px}
+.err .m{background:#fef2f2;color:#991b1b;border-color:#fecaca}
+.ts{font-size:11px;color:#94a3b8;margin-top:3px;padding:0 4px}
+.typing{display:inline-flex;gap:4px;padding:12px 16px}
+.typing span{width:7px;height:7px;border-radius:50%;background:#94a3b8;animation:b 1.2s infinite ease-in-out}
+.typing span:nth-child(2){animation-delay:.18s}
+.typing span:nth-child(3){animation-delay:.36s}
+@keyframes b{0%,80%,100%{transform:scale(.6);opacity:.5}40%{transform:scale(1);opacity:1}}
+form{display:flex;border-top:1px solid #e5e7eb;background:#fff;padding:8px;gap:8px}
+input{flex:1;padding:11px 14px;border:1px solid #d1d5db;border-radius:10px;font-size:15px;outline:none}
+input:focus{border-color:#1f3a5f}
+button[type=submit]{padding:0 20px;border:0;border-radius:10px;background:#c9a96e;color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+button[type=submit]:disabled{opacity:.5;cursor:not-allowed}
+</style></head><body><div id="w">
+<header>
+  <div class="brand">
+    <div class="avatar">P</div>
+    <div style="min-width:0">
+      <div class="title">{{BUSINESS_NAME}}</div>
+      <div class="sub">Pearl · AI Receptionist · {{BUSINESS_INDUSTRY}}</div>
+    </div>
+  </div>
+  <button id="reset" type="button" title="Start a new conversation">New chat</button>
+</header>
+<div id="log" aria-live="polite"></div>
+<form id="f">
+  <input id="i" placeholder="Type your message…" autocomplete="off">
+  <button id="send" type="submit">Send</button>
+</form></div>
+<script>
+const B="{{BUSINESS_ID}}";
+const GREETING={{GREETING_JSON}};
+let sid=sessionStorage.getItem('pearl_sid_'+B)||null;
+const log=document.getElementById('log'),inp=document.getElementById('i'),sendBtn=document.getElementById('send');
+function nowStr(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function add(t,c,extra=''){
+  const r=document.createElement('div');r.className='row '+c+(extra?' '+extra:'');
+  const d=document.createElement('div');d.className='m';d.textContent=t;
+  const ts=document.createElement('div');ts.className='ts';ts.textContent=nowStr();
+  r.appendChild(d);r.appendChild(ts);log.appendChild(r);log.scrollTop=log.scrollHeight;return r;
+}
+function showTyping(){
+  const r=document.createElement('div');r.className='row p';r.id='typing-row';
+  const d=document.createElement('div');d.className='m typing';
+  d.innerHTML='<span></span><span></span><span></span>';
+  r.appendChild(d);log.appendChild(r);log.scrollTop=log.scrollHeight;return r;
+}
+function init(){log.innerHTML='';add(GREETING,'p');}
+init();
+document.getElementById('reset').onclick=async()=>{
+  if(sid){try{await fetch('/chat/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({business_id:B,session_id:sid})});}catch(_){}}
+  sid=null;sessionStorage.removeItem('pearl_sid_'+B);init();inp.focus();
+};
+document.getElementById('f').onsubmit=async e=>{
+  e.preventDefault();const t=inp.value.trim();if(!t||sendBtn.disabled)return;
+  inp.value='';add(t,'u');sendBtn.disabled=true;const ty=showTyping();
+  try{
+    const r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({business_id:B,message:t,session_id:sid})});
+    const j=await r.json();ty.remove();
+    if(!r.ok){add(j.detail||'Sorry, something went wrong.','p','err');}
+    else{sid=j.session_id;sessionStorage.setItem('pearl_sid_'+B,sid);add(j.reply||'Sorry, something went wrong.','p');}
+  }catch(_){ty.remove();add('Unable to reach Pearl right now. Please try again.','p','err');}
+  finally{sendBtn.disabled=false;inp.focus();}
+};
+</script></body></html>
