@@ -36,13 +36,6 @@ Website ──► /chat ──────────────────�
 4. For WhatsApp, point the Twilio WhatsApp sender to the same `/messaging/incoming` URL.
 5. Call the number. Pearl answers.
 
-## Adding a new business & Owner Dashboard
-- Open `http://localhost:8000/admin` and sign in with `PEARL_ADMIN_KEY` to manage bookings, messages, escalations, conversation transcripts, call logs, reminders, and business configs.
-- Or copy a YAML file in `businesses/`, give it its own Twilio number/email, and call `POST /admin/reload` (header `x-admin-key`).
-- Embed Pearl on any website with `<script src="https://YOUR_URL/widget.js?b=bright-smile-dental"></script>`.
-- Inbound email webhooks can post to `POST /email/incoming` (optional header `x-webhook-secret`).
-- Trigger due appointment reminders via `POST /admin/<business_id>/reminders/run` or set `PEARL_REMINDERS_ENABLED=1` for automatic background reminders.
-- Health check: `GET /health`.
 
 ## Built-in guarantees (from the Pearl spec)
 - Pearl never claims something is done unless the tool returns `success: true`.
